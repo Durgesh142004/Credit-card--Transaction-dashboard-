@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Credit Card Transaction Analytics | Power BI Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --pbi-bg: #1a1d2e;
+    --pbi-panel: #242840;
+    --pbi-card: #2d3154;
+    --pbi-accent: #f2c811;
+    --pbi-accent2: #00b4d8;
+    --pbi-accent3: #e63946;
+    --pbi-accent4: #06d6a0;
+    --pbi-text: #e8eaf0;
+    --pbi-muted: #8b90a8;
+    --pbi-border: #3a3f63;
+    --pbi-hover: #353a62;
+    --pbi-gradient: linear-gradient(135deg, #f2c811 0%, #e8a000 100%);
+    --pbi-blue-gradient: linear-gradient(135deg, #00b4d8 0%, #0077b6 100%);
+    --pbi-green-gradient: linear-gradient(135deg, #06d6a0 0%, #028a60 100%);
+    --pbi-red-gradient: linear-gradient(135deg, #e63946 0%, #9b1926 100%);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', -apple-system, sans-serif;
+    background: var(--pbi-bg);
+    color: var(--pbi-text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── TOP HEADER BAR ── */
+  .pbi-topbar {
+    background: #12142080;
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--pbi-border);
+    padding: 0 24px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .pbi-topbar-left { display: flex; align-items: center; gap: 16px; }
+  .pbi-logo { display: flex; align-items: center; gap: 8px; }
+  .pbi-logo-icon {
+    width: 28px; height: 28px;
+    background: var(--pbi-gradient);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: #000;
+  }
+  .pbi-logo-text { font-size: 13px; font-weight: 600; color: var(--pbi-accent); letter-spacing: 0.5px; }
+  .pbi-separator { width: 1px; height: 20px; background: var(--pbi-border); }
+  .pbi-report-name { font-size: 13px; color: var(--pbi-muted); }
+  .pbi-topbar-right { display: flex; align-items: center; gap: 12px; }
+  .pbi-tab {
+    padding: 6px 14px; border-radius: 4px; font-size: 12px;
+    cursor: pointer; transition: all 0.2s; color: var(--pbi-muted);
+    border: none; background: none;
+  }
+  .pbi-tab.active { background: var(--pbi-card); color: var(--pbi-accent); border-bottom: 2px solid var(--pbi-accent); }
+  .pbi-tab:hover:not(.active) { background: var(--pbi-hover); color: var(--pbi-text); }
+
+  /* ── RIBBON BAR ── */
+  .pbi-ribbon {
+    background: #1e2133;
+    border-bottom: 1px solid var(--pbi-border);
+    padding: 6px 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .ribbon-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 4px 8px; border-radius: 4px; cursor: pointer;
+    color: var(--pbi-muted); transition: all 0.2s;
+    border: none; background: none; font-family: inherit;
+  }
+  .ribbon-btn:hover { background: var(--pbi-hover); color: var(--pbi-text); }
+  .ribbon-btn i { font-size: 14px; }
+  .ribbon-divider { width: 1px; height: 32px; background: var(--pbi-border); margin: 0 4px; }
+  .ribbon-label { font-size: 9px; margin-top: 1px; }
+
+  /* ── MAIN LAYOUT ── */
+  .pbi-layout { display: flex; height: calc(100vh - 88px); }
+
+  /* ── FILTERS PANEL ── */
+  .pbi-filters {
+    width: 220px;
+    background: var(--pbi-panel);
+    border-right: 1px solid var(--pbi-border);
+    padding: 16px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .filter-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--pbi-muted); margin-bottom: 12px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .filter-section { margin-bottom: 20px; }
+  .filter-label { font-size: 11px; color: var(--pbi-muted); margin-bottom: 6px; font-weight: 600; }
+  .slicer-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 8px; border-radius: 4px; cursor: pointer;
+    font-size: 12px; transition: all 0.15s; color: var(--pbi-text);
+    user-select: none;
+  }
+  .slicer-item:hover { background: var(--pbi-hover); }
+  .slicer-item.selected { background: rgba(242,200,17,0.15); color: var(--pbi-accent); }
+  .slicer-check {
+    width: 14px; height: 14px; border: 1.5px solid var(--pbi-border);
+    border-radius: 3px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 9px;
+  }
+  .slicer-item.selected .slicer-check { background: var(--pbi-accent); border-color: var(--pbi-accent); color: #000; }
+
+  .date-slider-wrap { padding: 4px 0; }
+  .date-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--pbi-muted); margin-top: 4px; }
+  input[type=range] {
+    width: 100%; accent-color: var(--pbi-accent);
+    background: transparent; -webkit-appearance: none; height: 4px;
+  }
+  input[type=range]::-webkit-slider-runnable-track { background: var(--pbi-border); border-radius: 2px; height: 4px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--pbi-accent); cursor: pointer; margin-top: -5px; }
+
+  .apply-btn {
+    width: 100%; padding: 8px; border-radius: 4px; border: none;
+    background: var(--pbi-gradient); color: #000; font-weight: 700;
+    font-size: 12px; cursor: pointer; letter-spacing: 0.5px;
+    transition: opacity 0.2s; margin-top: 8px;
+  }
+  .apply-btn:hover { opacity: 0.85; }
+
+  /* ── CANVAS AREA ── */
+  .pbi-canvas {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    background: var(--pbi-bg);
+  }
+
+  /* ── PAGE TITLE ── */
+  .page-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 20px;
+    animation: fadeUp 0.5s ease both;
+  }
+  .page-title { font-size: 20px; font-weight: 700; color: var(--pbi-text); }
+  .page-subtitle { font-size: 12px; color: var(--pbi-muted); margin-top: 2px; }
+  .last-refresh {
+    font-size: 11px; color: var(--pbi-muted); text-align: right;
+  }
+  .last-refresh span { color: var(--pbi-accent4); font-weight: 600; }
+
+  /* ── KPI ROW ── */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .kpi-card {
+    background: var(--pbi-card);
+    border: 1px solid var(--pbi-border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    animation: fadeUp 0.5s ease both;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+  .kpi-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .kpi-card.yellow::before { background: var(--pbi-gradient); }
+  .kpi-card.blue::before { background: var(--pbi-blue-gradient); }
+  .kpi-card.green::before { background: var(--pbi-green-gradient); }
+  .kpi-card.red::before { background: var(--pbi-red-gradient); }
+
+  .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--pbi-muted); margin-bottom: 8px; }
+  .kpi-value { font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 8px; }
+  .kpi-card.yellow .kpi-value { color: var(--pbi-accent); }
+  .kpi-card.blue .kpi-value { color: var(--pbi-accent2); }
+  .kpi-card.green .kpi-value { color: var(--pbi-accent4); }
+  .kpi-card.red .kpi-value { color: var(--pbi-accent3); }
+
+  .kpi-delta {
+    font-size: 11px; display: flex; align-items: center; gap: 4px;
+  }
+  .kpi-delta.up { color: var(--pbi-accent4); }
+  .kpi-delta.down { color: var(--pbi-accent3); }
+  .kpi-dax { font-size: 10px; color: var(--pbi-muted); margin-top: 4px; font-family: 'Courier New', monospace; }
+
+  .kpi-sparkline { position: absolute; bottom: 12px; right: 12px; opacity: 0.5; }
+
+  /* ── CHART GRID ── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .chart-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .chart-grid-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .chart-card {
+    background: var(--pbi-card);
+    border: 1px solid var(--pbi-border);
+    border-radius: 8px;
+    padding: 16px;
+    animation: fadeUp 0.6s ease both;
+    transition: box-shadow 0.2s;
+  }
+  .chart-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.25); }
+  .chart-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+  .chart-card-title { font-size: 13px; font-weight: 700; color: var(--pbi-text); }
+  .chart-card-sub { font-size: 10px; color: var(--pbi-muted); margin-top: 2px; }
+  .chart-card-badge {
+    font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 10px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .badge-measure { background: rgba(242,200,17,0.15); color: var(--pbi-accent); }
+  .badge-dax { background: rgba(0,180,216,0.15); color: var(--pbi-accent2); }
+  .badge-pq { background: rgba(6,214,160,0.15); color: var(--pbi-accent4); }
+
+  canvas { max-height: 220px !important; }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead tr { border-bottom: 2px solid var(--pbi-accent); }
+  th {
+    text-align: left; padding: 8px 12px; font-size: 10px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--pbi-muted); white-space: nowrap;
+  }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--pbi-border); color: var(--pbi-text); }
+  tbody tr { transition: background 0.15s; cursor: pointer; }
+  tbody tr:hover { background: var(--pbi-hover); }
+  .risk-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 10px;
+    font-size: 10px; font-weight: 700;
+  }
+  .risk-low { background: rgba(6,214,160,0.15); color: var(--pbi-accent4); }
+  .risk-med { background: rgba(242,200,17,0.15); color: var(--pbi-accent); }
+  .risk-high { background: rgba(230,57,70,0.15); color: var(--pbi-accent3); }
+  .bar-cell { display: flex; align-items: center; gap: 8px; }
+  .mini-bar { height: 6px; border-radius: 3px; background: var(--pbi-accent2); opacity: 0.7; }
+
+  /* ── FOOTER TABS ── */
+  .pbi-page-tabs {
+    position: fixed; bottom: 0; left: 220px; right: 0;
+    background: #1e2133;
+    border-top: 1px solid var(--pbi-border);
+    display: flex; align-items: center; padding: 0 16px; height: 32px; gap: 4px;
+  }
+  .page-tab {
+    padding: 0 14px; height: 100%; display: flex; align-items: center;
+    font-size: 11px; cursor: pointer; transition: all 0.15s;
+    border-top: 2px solid transparent; color: var(--pbi-muted);
+  }
+  .page-tab.active { border-top-color: var(--pbi-accent); color: var(--pbi-accent); background: rgba(242,200,17,0.06); }
+  .page-tab:hover:not(.active) { background: var(--pbi-hover); color: var(--pbi-text); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .kpi-card:nth-child(1) { animation-delay: 0.05s; }
+  .kpi-card:nth-child(2) { animation-delay: 0.10s; }
+  .kpi-card:nth-child(3) { animation-delay: 0.15s; }
+  .kpi-card:nth-child(4) { animation-delay: 0.20s; }
+
+  /* ── TOOLTIP STYLE ── */
+  .pbi-tooltip {
+    position: relative;
+  }
+  .pbi-tooltip .tip {
+    visibility: hidden; opacity: 0; transition: opacity 0.2s;
+    position: absolute; bottom: calc(100% + 6px); left: 50%;
+    transform: translateX(-50%); background: #12142f; border: 1px solid var(--pbi-border);
+    color: var(--pbi-text); font-size: 10px; padding: 4px 8px;
+    border-radius: 4px; white-space: nowrap; pointer-events: none; z-index: 99;
+  }
+  .pbi-tooltip:hover .tip { visibility: visible; opacity: 1; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--pbi-bg); }
+  ::-webkit-scrollbar-thumb { background: var(--pbi-border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--pbi-muted); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1100px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .chart-grid { grid-template-columns: 1fr; }
+    .chart-grid-3 { grid-template-columns: 1fr 1fr; }
+    .pbi-filters { width: 180px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="pbi-topbar">
+  <div class="pbi-topbar-left">
+    <div class="pbi-logo">
+      <div class="pbi-logo-icon">PBI</div>
+      <span class="pbi-logo-text">Power BI</span>
+    </div>
+    <div class="pbi-separator"></div>
+    <span class="pbi-report-name">Credit Card Transaction Analytics · FY 2024</span>
+  </div>
+  <div class="pbi-topbar-right">
+    <button class="pbi-tab active">Report</button>
+    <button class="pbi-tab">Data</button>
+    <button class="pbi-tab">Model</button>
+    <div class="pbi-separator"></div>
+    <button class="pbi-tab">Share &nbsp;↗</button>
+  </div>
+</div>
+
+<!-- RIBBON -->
+<div class="pbi-ribbon">
+  <button class="ribbon-btn"><i class="fa-solid fa-filter"></i><span class="ribbon-label">Filter</span></button>
+  <button class="ribbon-btn"><i class="fa-solid fa-table-cells"></i><span class="ribbon-label">Visual</span></button>
+  <button class="ribbon-btn"><i class="fa-solid fa-code"></i><span class="ribbon-label">DAX</span></button>
+  <button class="ribbon-btn"><i class="fa-solid fa-database"></i><span class="ribbon-label">Power Query</span></button>
+  <div class="ribbon-divider"></div>
+  <button class="ribbon-btn"><i class="fa-solid fa-magnifying-glass-chart"></i><span class="ribbon-label">Analyze</span></button>
+  <button class="ribbon-btn"><i class="fa-solid fa-arrow-trend-up"></i><span class="ribbon-label">Forecast</span></button>
+  <button class="ribbon-btn"><i class="fa-solid fa-triangle-exclamation"></i><span class="ribbon-label">Anomalies</span></button>
+  <div class="ribbon-divider"></div>
+  <button class="ribbon-btn"><i class="fa-solid fa-share-nodes"></i><span class="ribbon-label">Publish</span></button>
+  <button class="ribbon-btn"><i class="fa-solid fa-floppy-disk"></i><span class="ribbon-label">Save</span></button>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="pbi-layout">
+
+  <!-- FILTERS PANEL -->
+  <div class="pbi-filters">
+    <div class="filter-title"><i class="fa-solid fa-sliders"></i> Filters &amp; Slicers</div>
+
+    <div class="filter-section">
+      <div class="filter-label">📅 Time Period</div>
+      <div class="date-slider-wrap">
+        <input type="range" min="1" max="12" value="12" id="monthSlider">
+        <div class="date-label"><span>Jan 2024</span><span id="monthLabel">Dec 2024</span></div>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-label">🗺️ Region</div>
+      <div class="slicer-item selected" onclick="toggleSlicer(this)">
+        <div class="slicer-check"><i class="fa-solid fa-check" style="font-size:8px"></i></div>North East
+      </div>
+      <div class="slicer-item selected" onclick="toggleSlicer(this)">
+        <div class="slicer-check"><i class="fa-solid fa-check" style="font-size:8px"></i></div>South West
+      </div>
+      <div class="slicer-item selected" onclick="toggleSlicer(this)">
+        <div class="slicer-check"><i class="fa-solid fa-check" style="font-size:8px"></i></div>Midwest
+      </div>
+      <div class="slicer-item selected" onclick="toggleSlicer(this)">
+        <div class="slicer-check"><i class="fa-solid fa-check" style="font-size:8px"></i></div>West Coast
+      </div>
+      <div class="slicer-item selected" onclick="toggleSlicer(this)">
+        <div class="slicer-check"><i class="fa-solid fa-check" style="font-size:8px"></i></div>South East
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-label">💳 Card Type</div>
+      <div class="slicer-item selected" onclick="toggleSlicer(this)">
+        <div class="slicer-check"><i class="fa-solid fa-check" style="font-size:8px"></i></div>Visa
+      </div>
+      <div class="slicer-item selected" onclick="toggleSlicer(this)">
+        <div class="slicer-check"><i class="fa-solid fa-check" style="font-size:8px"></i></div>Mastercard
+      </div>
+      <div class="slicer-item selected" onclick="toggleSlicer(this)">
+        <div class="slicer-check"><i class="fa-solid fa-check" style="font-size:8px"></i></div>Amex
+      </div>
+      <div class="slicer-item" onclick="toggleSlicer(this)">
+        <div class="slicer-check"></div>Discover
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-label">⚠️ Fraud Flag</div>
+      <div class="slicer-item selected" onclick="toggleSlicer(this)">
+        <div class="slicer-check"><i class="fa-solid fa-check" style="font-size:8px"></i></div>Legitimate
+      </div>
+      <div class="slicer-item" onclick="toggleSlicer(this)">
+        <div class="slicer-check"></div>Suspected Fraud
+      </div>
+    </div>
+
+    <button class="apply-btn" onclick="applyFilters()">▶ Apply Filters</button>
+    <button class="apply-btn" style="background:#2d3154;color:var(--pbi-muted);margin-top:6px;" onclick="resetFilters()">↺ Reset All</button>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="pbi-canvas" id="canvas">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header">
+      <div>
+        <div class="page-title">💳 Credit Card Transaction Analytics</div>
+        <div class="page-subtitle">Overview · Category · Region · Fraud Analysis · Trend · FY 2024</div>
+      </div>
+      <div class="last-refresh">
+        Data as of: <span>31 Dec 2024</span><br>
+        Refreshed: <span id="refreshTime"></span><br>
+        <span style="color:var(--pbi-accent4);font-size:10px;">● Live Connection</span>
+      </div>
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="kpi-row">
+      <div class="kpi-card yellow">
+        <div class="kpi-label">Total Spend</div>
+        <div class="kpi-value">$4.82M</div>
+        <div class="kpi-delta up"><i class="fa-solid fa-arrow-trend-up"></i> +12.4% vs PY</div>
+        <div class="kpi-dax">MEASURE: SUM(Transactions[Amount])</div>
+        <div class="kpi-sparkline">
+          <svg width="60" height="28" viewBox="0 0 60 28">
+            <polyline points="0,22 10,18 20,20 30,10 40,12 50,6 60,4"
+              fill="none" stroke="#f2c811" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-label">Avg Transaction Value</div>
+        <div class="kpi-value">$183.50</div>
+        <div class="kpi-delta up"><i class="fa-solid fa-arrow-trend-up"></i> +5.8% vs PY</div>
+        <div class="kpi-dax">MEASURE: AVERAGEX(Transactions, [Amount])</div>
+        <div class="kpi-sparkline">
+          <svg width="60" height="28" viewBox="0 0 60 28">
+            <polyline points="0,18 10,16 20,14 30,16 40,10 50,12 60,8"
+              fill="none" stroke="#00b4d8" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Monthly Growth Rate</div>
+        <div class="kpi-value">+8.3%</div>
+        <div class="kpi-delta up"><i class="fa-solid fa-arrow-trend-up"></i> +2.1pp MoM</div>
+        <div class="kpi-dax">MEASURE: ([CurMo]-[PrevMo])/[PrevMo]</div>
+        <div class="kpi-sparkline">
+          <svg width="60" height="28" viewBox="0 0 60 28">
+            <polyline points="0,24 10,20 20,16 30,18 40,10 50,8 60,5"
+              fill="none" stroke="#06d6a0" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-label">Fraud Rate</div>
+        <div class="kpi-value">2.14%</div>
+        <div class="kpi-delta down"><i class="fa-solid fa-arrow-trend-down"></i> −0.3pp vs PY</div>
+        <div class="kpi-dax">MEASURE: DIVIDE([FraudTxns],[TotalTxns])</div>
+        <div class="kpi-sparkline">
+          <svg width="60" height="28" viewBox="0 0 60 28">
+            <polyline points="0,8 10,10 20,12 30,10 40,14 50,18 60,20"
+              fill="none" stroke="#e63946" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 2: LINE + DONUT -->
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Monthly Spend Trend &amp; MoM Growth</div>
+            <div class="chart-card-sub">Line chart · Time Intelligence DAX · Jan–Dec 2024</div>
+          </div>
+          <span class="chart-card-badge badge-dax">DAX</span>
+        </div>
+        <canvas id="lineChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Spend by Card Type</div>
+            <div class="chart-card-sub">Donut chart · % of Total</div>
+          </div>
+          <span class="chart-card-badge badge-measure">MEASURE</span>
+        </div>
+        <canvas id="donutChart"></canvas>
+      </div>
+    </div>
+
+    <!-- ROW 3: BAR + BAR + PIE -->
+    <div class="chart-grid-3">
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Top Spend Categories</div>
+            <div class="chart-card-sub">Horizontal bar · RANKX DAX</div>
+          </div>
+          <span class="chart-card-badge badge-dax">DAX</span>
+        </div>
+        <canvas id="categoryChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Spend by Region</div>
+            <div class="chart-card-sub">Bar chart · Geographic filter</div>
+          </div>
+          <span class="chart-card-badge badge-pq">Power Query</span>
+        </div>
+        <canvas id="regionChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Peak Transaction Hours</div>
+            <div class="chart-card-sub">Radar · Hourly distribution</div>
+          </div>
+          <span class="chart-card-badge badge-measure">MEASURE</span>
+        </div>
+        <canvas id="radarChart"></canvas>
+      </div>
+    </div>
+
+    <!-- ROW 4: TABLE + SCATTER -->
+    <div class="chart-grid-bottom">
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Transaction Detail — Drill-Through</div>
+            <div class="chart-card-sub">Top 10 merchants by total spend · Risk scored</div>
+          </div>
+          <span class="chart-card-badge badge-pq">Power Query</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Merchant</th>
+                <th>Category</th>
+                <th>Total Spend</th>
+                <th>Txn Count</th>
+                <th>Avg Value</th>
+                <th>% of Total</th>
+                <th>Risk</th>
+              </tr>
+            </thead>
+            <tbody id="txnTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Fraud vs Legitimate — Scatter Analysis</div>
+            <div class="chart-card-sub">Amount vs frequency · Fraud flagged in red</div>
+          </div>
+          <span class="chart-card-badge badge-dax">DAX</span>
+        </div>
+        <canvas id="scatterChart"></canvas>
+      </div>
+    </div>
+
+    <!-- BOTTOM SPACER -->
+    <div style="height:50px"></div>
+  </div>
+</div>
+
+<!-- PAGE TABS -->
+<div class="pbi-page-tabs">
+  <div class="page-tab active">📊 Overview</div>
+  <div class="page-tab">📅 Monthly Trend</div>
+  <div class="page-tab">🗺️ Regional Analysis</div>
+  <div class="page-tab">🛒 Category Deep-Dive</div>
+  <div class="page-tab">⚠️ Fraud Indicators</div>
+  <div class="page-tab">📋 Transaction Log</div>
+</div>
+
+<!-- ══════════════════ SCRIPTS ══════════════════ -->
+<script>
+/* ── REFRESH TIME ── */
+document.getElementById('refreshTime').textContent = new Date().toLocaleString();
+
+/* ── SLICER TOGGLE ── */
+function toggleSlicer(el) {
+  el.classList.toggle('selected');
+  const check = el.querySelector('.slicer-check');
+  if (el.classList.contains('selected')) {
+    check.innerHTML = '<i class="fa-solid fa-check" style="font-size:8px"></i>';
+  } else { check.innerHTML = ''; }
+}
+function applyFilters() {
+  const btn = document.querySelector('.apply-btn');
+  btn.textContent = '✓ Filters Applied';
+  setTimeout(() => btn.textContent = '▶ Apply Filters', 1500);
+}
+function resetFilters() {
+  document.querySelectorAll('.slicer-item').forEach(i => {
+    i.classList.add('selected');
+    i.querySelector('.slicer-check').innerHTML = '<i class="fa-solid fa-check" style="font-size:8px"></i>';
+  });
+}
+
+/* ── PAGE TABS ── */
+document.querySelectorAll('.page-tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.page-tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+  });
+});
+document.querySelectorAll('.pbi-tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.pbi-tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+  });
+});
+
+/* ── CHART DEFAULTS ── */
+Chart.defaults.color = '#8b90a8';
+Chart.defaults.font.family = "'Segoe UI', sans-serif";
+Chart.defaults.font.size = 11;
+const gridColor = 'rgba(58,63,99,0.5)';
+
+/* ── LINE CHART ── */
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const spend   = [342, 298, 381, 410, 395, 453, 467, 512, 489, 541, 528, 582];
+const growth  = [null, -12.9, 27.9, 7.6, -3.7, 14.7, 3.1, 9.6, -4.5, 10.6, -2.4, 10.2];
+
+new Chart(document.getElementById('lineChart'), {
+  type: 'bar',
+  data: {
+    labels: months,
+    datasets: [
+      {
+        type: 'line',
+        label: 'MoM Growth %',
+        data: growth,
+        borderColor: '#06d6a0',
+        backgroundColor: 'rgba(6,214,160,0.1)',
+        borderWidth: 2,
+        pointRadius: 4,
+        pointBackgroundColor: '#06d6a0',
+        tension: 0.4,
+        yAxisID: 'y2',
+        fill: true,
+      },
+      {
+        label: 'Total Spend ($K)',
+        data: spend,
+        backgroundColor: spend.map((v,i) => i === 11 ? 'rgba(242,200,17,0.85)' : 'rgba(0,180,216,0.6)'),
+        borderRadius: 4,
+        yAxisID: 'y',
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: { legend: { position: 'top', labels: { boxWidth: 10, padding: 12 } } },
+    scales: {
+      x: { grid: { color: gridColor } },
+      y: { grid: { color: gridColor }, ticks: { callback: v => '$'+v+'K' } },
+      y2: { position: 'right', grid: { display: false }, ticks: { callback: v => v+'%' } }
+    }
+  }
+});
+
+/* ── DONUT CHART ── */
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Visa','Mastercard','Amex','Discover'],
+    datasets: [{
+      data: [42, 31, 19, 8],
+      backgroundColor: ['#f2c811','#00b4d8','#06d6a0','#e63946'],
+      borderColor: '#2d3154', borderWidth: 3,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true, cutout: '68%',
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10 } },
+      tooltip: { callbacks: { label: ctx => ' '+ctx.label+': '+ctx.parsed+'%' } }
+    }
+  }
+});
+
+/* ── CATEGORY CHART ── */
+new Chart(document.getElementById('categoryChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Travel','Dining','Retail','Fuel','Healthcare','Entertainment','Groceries','Utilities'],
+    datasets: [{
+      label: 'Spend ($K)',
+      data: [920, 780, 640, 510, 420, 390, 350, 280],
+      backgroundColor: [
+        '#f2c811','#00b4d8','#06d6a0','#e63946',
+        '#9b5de5','#f77f00','#4cc9f0','#80b918'
+      ],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { callback: v => '$'+v+'K' } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+/* ── REGION CHART ── */
+new Chart(document.getElementById('regionChart'), {
+  type: 'bar',
+  data: {
+    labels: ['North East','West Coast','South East','Midwest','South West'],
+    datasets: [{
+      label: 'Spend ($K)',
+      data: [1240, 1080, 890, 720, 600],
+      backgroundColor: 'rgba(0,180,216,0.7)',
+      borderRadius: 4,
+    },{
+      label: 'Fraud ($K)',
+      data: [28, 22, 19, 14, 11],
+      backgroundColor: 'rgba(230,57,70,0.7)',
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: { legend: { position: 'top', labels: { boxWidth: 10, padding: 10 } } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: { color: gridColor }, ticks: { callback: v => '$'+v+'K' } }
+    }
+  }
+});
+
+/* ── RADAR CHART ── */
+new Chart(document.getElementById('radarChart'), {
+  type: 'radar',
+  data: {
+    labels: ['6am','9am','12pm','3pm','6pm','9pm','12am','3am'],
+    datasets: [
+      {
+        label: 'Weekday',
+        data: [30, 85, 95, 70, 100, 90, 45, 15],
+        borderColor: '#f2c811', backgroundColor: 'rgba(242,200,17,0.15)',
+        borderWidth: 2, pointRadius: 3
+      },
+      {
+        label: 'Weekend',
+        data: [20, 55, 80, 75, 90, 100, 70, 30],
+        borderColor: '#00b4d8', backgroundColor: 'rgba(0,180,216,0.1)',
+        borderWidth: 2, pointRadius: 3
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10 } } },
+    scales: {
+      r: {
+        grid: { color: gridColor }, angleLines: { color: gridColor },
+        pointLabels: { color: '#8b90a8', font: { size: 10 } },
+        ticks: { display: false }
+      }
+    }
+  }
+});
+
+/* ── SCATTER CHART ── */
+const legitData = Array.from({length: 60}, () => ({
+  x: Math.round(50 + Math.random()*800),
+  y: Math.round(1 + Math.random()*40)
+}));
+const fraudData = Array.from({length: 18}, () => ({
+  x: Math.round(500 + Math.random()*2000),
+  y: Math.round(1 + Math.random()*8)
+}));
+new Chart(document.getElementById('scatterChart'), {
+  type: 'scatter',
+  data: {
+    datasets: [
+      {
+        label: 'Legitimate',
+        data: legitData,
+        backgroundColor: 'rgba(6,214,160,0.6)',
+        pointRadius: 5, pointHoverRadius: 7
+      },
+      {
+        label: 'Suspected Fraud',
+        data: fraudData,
+        backgroundColor: 'rgba(230,57,70,0.8)',
+        pointRadius: 6, pointHoverRadius: 8,
+        pointStyle: 'triangle'
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: { legend: { position: 'top', labels: { boxWidth: 10, padding: 12 } } },
+    scales: {
+      x: { grid: { color: gridColor }, title: { display: true, text: 'Transaction Amount ($)', color: '#8b90a8' } },
+      y: { grid: { color: gridColor }, title: { display: true, text: 'Txn Count', color: '#8b90a8' } }
+    }
+  }
+});
+
+/* ── TABLE DATA ── */
+const merchants = [
+  { name: 'Amazon', cat: 'Retail',         spend: 482300, txns: 2841, risk: 'Low' },
+  { name: 'Delta Airlines', cat: 'Travel',  spend: 391500, txns: 1120, risk: 'Low' },
+  { name: 'Marriott Hotels', cat: 'Travel', spend: 318200, txns: 890, risk: 'Med' },
+  { name: 'Whole Foods', cat: 'Groceries', spend: 274100, txns: 3210, risk: 'Low' },
+  { name: 'Shell Gas', cat: 'Fuel',         spend: 241800, txns: 4105, risk: 'Low' },
+  { name: 'Uber Eats', cat: 'Dining',      spend: 198400, txns: 2890, risk: 'Med' },
+  { name: 'Apple Inc', cat: 'Retail',      spend: 185600, txns: 640,  risk: 'Low' },
+  { name: 'FedEx', cat: 'Utilities',       spend: 162300, txns: 720,  risk: 'High'},
+  { name: 'AMC Theaters', cat: 'Entertain', spend: 134700, txns: 1850, risk: 'Low'},
+  { name: 'CVS Pharmacy', cat: 'Healthcare',spend: 112900, txns: 2100, risk: 'Med'},
+];
+const maxSpend = merchants[0].spend;
+const tbody = document.getElementById('txnTable');
+merchants.forEach((m, i) => {
+  const pct = ((m.spend/4820000)*100).toFixed(1);
+  const barW = Math.round((m.spend/maxSpend)*80);
+  const riskClass = m.risk === 'Low' ? 'risk-low' : m.risk === 'Med' ? 'risk-med' : 'risk-high';
+  tbody.innerHTML += `<tr>
+    <td style="color:var(--pbi-muted)">${i+1}</td>
+    <td><strong>${m.name}</strong></td>
+    <td>${m.cat}</td>
+    <td style="color:var(--pbi-accent);font-weight:700">$${(m.spend/1000).toFixed(1)}K</td>
+    <td>${m.txns.toLocaleString()}</td>
+    <td>$${Math.round(m.spend/m.txns)}</td>
+    <td>
+      <div class="bar-cell">
+        <div class="mini-bar" style="width:${barW}px"></div>
+        <span>${pct}%</span>
+      </div>
+    </td>
+    <td><span class="risk-badge ${riskClass}">${m.risk}</span></td>
+  </tr>`;
+});
+
+/* ── MONTH SLIDER LABEL ── */
+const monthNames = ['Jan 2024','Feb 2024','Mar 2024','Apr 2024','May 2024','Jun 2024',
+                    'Jul 2024','Aug 2024','Sep 2024','Oct 2024','Nov 2024','Dec 2024'];
+document.getElementById('monthSlider').addEventListener('input', function() {
+  document.getElementById('monthLabel').textContent = monthNames[this.value - 1];
+});
+</script>
+</body>
+</html>
